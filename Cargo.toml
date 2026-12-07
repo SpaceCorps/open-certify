@@ -1,0 +1,30 @@
+[package]
+name = "open-certify"
+version = "0.1.0"
+edition = "2021"
+description = "Small, self-hostable certificate issuer: signed Open Badges 3.0 credentials, public verification pages and one-click 'Add to LinkedIn'."
+license = "MIT"
+repository = "https://github.com/SpaceCorps/open-certify"
+keywords = ["certificates", "open-badges", "verifiable-credentials", "linkedin"]
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+ed25519-dalek = "2"
+rand = "0.8"
+rusqlite = { version = "0.32", features = ["bundled", "chrono"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = "2"
+
+[profile.release]
+lto = "thin"
+strip = true

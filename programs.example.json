@@ -1,0 +1,31 @@
+[
+  {
+    "slug": "obop-developer",
+    "title": "SpaceCorps Certified OBOP Developer",
+    "description": "Builds, ships and maintains production features on OBOP.\n\nHolders have shown they can take a feature from spec to deployed, tested code on the OBOP stack without hand-holding.",
+    "skills": [
+      "OBOP platform",
+      "Rust",
+      "API design",
+      "Testing and CI",
+      "Production debugging"
+    ],
+    "criteria": "Complete the OBOP developer track:\n\n1. Ship a reviewed feature to an OBOP codebase (merged pull request).\n2. Pass the practical assessment: fix a seeded production bug and add a regression test within the time limit.\n3. Walk a SpaceCorps reviewer through your design decisions in a 30-minute session.",
+    "validity_months": 24
+  },
+  {
+    "slug": "forward-deployed-ai-engineer",
+    "title": "SpaceCorps Certified Forward-Deployed AI Engineer",
+    "description": "Embeds with a customer team and turns a real business problem into a working, evaluated AI system in production.",
+    "skills": [
+      "LLM application design",
+      "Agents and tool use",
+      "Retrieval (RAG)",
+      "Evaluation and red-teaming",
+      "Customer discovery",
+      "Production deployment and observability"
+    ],
+    "criteria": "1. Deliver an AI solution for a customer or internal team that is used in production.\n2. Provide an evaluation suite with a baseline and measured improvement.\n3. Present a write-up covering the problem, architecture, failure modes and cost, reviewed by two SpaceCorps engineers.",
+    "validity_months": 12
+  }
+]
