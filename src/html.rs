@@ -1,5 +1,4 @@
-//! Server-rendered .map(|p| format!("<p>{}</p>", inline_code(&esc(p.trim())).replace('
-', "<br>")))ublic pages. No JavaScript, no external assets.
+//! Server-rendered public pages. No JavaScript, no external assets.
 
 use crate::{
     config::Config,
@@ -90,7 +89,7 @@ fn tags(skills: &[String]) -> String {
 fn paragraphs(text: &str) -> String {
     text.split("\n\n")
         .filter(|p| !p.trim().is_empty())
-        .map(|p| format!("<p>{}</p>", esc(p.trim()).replace('\n', "<br>")))
+        .map(|p| format!("<p>{}</p>", inline_code(&esc(p.trim())).replace('\n', "<br>")))
         .collect()
 }
 
