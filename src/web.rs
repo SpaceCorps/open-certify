@@ -19,7 +19,7 @@ use tower_http::trace::TraceLayer;
 use crate::{
     config::Config,
     credential::{self, ts},
-    db::{Certificate, Db, Program, ProgramInput},
+    db::{Certificate, Db, DeleteProgram, Program, ProgramInput},
     html, linkedin,
     signing::Keys,
 };
@@ -36,6 +36,7 @@ pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/", get(home))
         .route("/healthz", get(|| async { "ok" }))
+        .route("/admin", get(admin_page))
         .route("/programs/{slug}", get(program_page))
         .route("/c/{id}", get(certificate_page))
         .route("/c/{id}/credential.json", get(credential_json))
@@ -43,7 +44,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/issuer", get(issuer))
         .route("/.well-known/jwks.json", get(jwks))
         .route("/api/programs", get(api_programs))
-        .route("/api/programs/{slug}", get(api_program).put(api_put_program))
+        .route("/api/programs/{slug}", get(api_program).put(api_put_program).delete(api_delete_program))
         .route("/api/certificates", get(api_certificates).post(api_issue))
         .route("/api/certificates/{id}", get(api_certificate))
         .route("/api/certificates/{id}/revoke", post(api_revoke))
@@ -57,6 +58,7 @@ pub fn router(state: Arc<AppState>) -> Router {
 pub enum AppError {
     NotFound(&'static str),
     BadRequest(String),
+    Conflict(String),
     Unauthorized,
     AdminDisabled,
     Internal(anyhow::Error),
@@ -73,6 +75,7 @@ impl IntoResponse for AppError {
         let (code, msg) = match self {
             AppError::NotFound(what) => (StatusCode::NOT_FOUND, format!("{what} not found")),
             AppError::BadRequest(m) => (StatusCode::BAD_REQUEST, m),
+            AppError::Conflict(m) => (StatusCode::CONFLICT, m),
             AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "missing or wrong bearer token".into()),
             AppError::AdminDisabled => (
                 StatusCode::SERVICE_UNAVAILABLE,
@@ -215,6 +218,20 @@ fn load_cert(state: &AppState, id: &str) -> Result<Option<(Certificate, Program)
 
 // ---------- public pages ----------
 
+/// Static admin console. It holds no secrets: the token is typed into the page
+/// and sent with each API call, so the page itself can be public.
+async fn admin_page() -> Response {
+    (
+        [
+            (header::CACHE_CONTROL, "no-store"),
+            (header::HeaderName::from_static("x-robots-tag"), "noindex"),
+            (header::HeaderName::from_static("x-frame-options"), "DENY"),
+        ],
+        Html(include_str!("admin.html")),
+    )
+        .into_response()
+}
+
 async fn home(State(s): St) -> ApiResult<Html<String>> {
     Ok(Html(html::home(&s.cfg, &s.db.programs()?)))
 }
@@ -331,6 +348,21 @@ async fn api_put_program(
     let Json(input) = body.map_err(|e| bad(e.body_text()))?;
     validate_program(&slug, &input)?;
     Ok(Json(json!(s.db.upsert_program(&slug, &input)?)))
+}
+
+async fn api_delete_program(
+    State(s): St,
+    headers: HeaderMap,
+    UrlPath(slug): UrlPath<String>,
+) -> ApiResult {
+    require_admin(&s, &headers)?;
+    match s.db.delete_program(&slug)? {
+        DeleteProgram::Deleted => Ok(Json(json!({ "deleted": slug }))),
+        DeleteProgram::NotFound => Err(AppError::NotFound("program")),
+        DeleteProgram::InUse(n) => Err(AppError::Conflict(format!(
+            "{n} certificate(s) use this program; it is kept so their pages keep working"
+        ))),
+    }
 }
 
 fn validate_program(slug: &str, p: &ProgramInput) -> Result<(), AppError> {

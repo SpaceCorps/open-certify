@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Issue certificates · open-certify</title>
+<style>
+:root{--bg:#0b0d14;--panel:#141824;--line:#262c3d;--text:#e8ebf3;--muted:#9aa3b8;--accent:#7aa2ff;--ok:#3ecf8e;--warn:#f2b84b;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 20px 64px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+header a{color:var(--text);text-decoration:none;font-weight:600}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;margin-bottom:16px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+label:first-child{margin-top:0}
+input,select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#0e1119;color:var(--text);font:inherit}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+button,.btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+button.primary{background:var(--accent);border-color:var(--accent);color:#0b0d14}
+.btn.li{background:#0a66c2;border-color:#0a66c2;color:#fff}
+button:disabled{opacity:.5;cursor:wait}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.error{color:var(--bad);margin-top:12px;min-height:1em}
+.result{border-color:var(--ok)}
+.copyline{display:flex;gap:8px;margin-top:6px}
+.copyline input{font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+td a{color:var(--accent)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.valid{background:#3ecf8e22;color:var(--ok)}.expired{background:#f2b84b22;color:var(--warn)}.revoked,.invalid_signature{background:#ff6b6b22;color:var(--bad)}
+.small{font-size:12px;padding:4px 10px}
+[hidden]{display:none!important}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/">← Certifications</a><button id="signout" class="small" hidden>Sign out</button></header>
+
+<section id="login" class="card">
+  <h1>Issue certificates</h1>
+  <p class="hint">Paste the admin token. It stays in this browser tab only and is cleared when you close it.</p>
+  <form id="loginForm">
+    <label for="token">Admin token</label>
+    <input id="token" type="password" autocomplete="current-password" required>
+    <div class="actions"><button class="primary" type="submit">Sign in</button></div>
+    <div class="error" id="loginError"></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <section class="card">
+    <h1>Issue a certificate</h1>
+    <form id="issueForm">
+      <label for="program">Certification</label>
+      <select id="program" required></select>
+      <div class="row">
+        <div><label for="name">Recipient's full name</label>
+          <input id="name" required maxlength="200" placeholder="As it should appear on LinkedIn">
+          <div class="hint">Shown publicly on the certificate page.</div></div>
+        <div><label for="email">Recipient's email (optional)</label>
+          <input id="email" type="email" maxlength="254">
+          <div class="hint">Never shown publicly; only a salted hash goes in the credential.</div></div>
+      </div>
+      <div class="row">
+        <div><label for="evidence">Evidence link (optional)</label>
+          <input id="evidence" type="url" placeholder="https://github.com/…/pull/123"></div>
+        <div><label for="issued">Issue date (optional)</label>
+          <input id="issued" type="date">
+          <div class="hint">Leave empty for today.</div></div>
+      </div>
+      <div class="actions"><button class="primary" id="issueBtn" type="submit">Issue certificate</button></div>
+      <div class="error" id="issueError"></div>
+    </form>
+  </section>
+
+  <section class="card result" id="result" hidden>
+    <h2>Issued</h2>
+    <p><strong id="rName"></strong> · <span id="rTitle"></span> · <code id="rId"></code></p>
+    <label>Certificate page (send this to the recipient)</label>
+    <div class="copyline"><input id="rUrl" readonly><button type="button" data-copy="rUrl">Copy</button></div>
+    <label>Add to LinkedIn link (the recipient opens it while signed in to LinkedIn, then clicks Save)</label>
+    <div class="copyline"><input id="rLi" readonly><button type="button" data-copy="rLi">Copy</button></div>
+    <label>Message to send</label>
+    <div class="copyline"><input id="rMsg" readonly><button type="button" data-copy="rMsg">Copy</button></div>
+    <div class="actions">
+      <a class="btn" id="rOpen" target="_blank" rel="noopener">Open certificate page</a>
+      <a class="btn li" id="rLiOpen" target="_blank" rel="noopener">Preview on LinkedIn</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Issued certificates</h2>
+    <table>
+      <thead><tr><th>Recipient</th><th>Certification</th><th>Issued</th><th>Status</th><th></th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+    <p class="hint" id="empty" hidden>Nothing issued yet.</p>
+  </section>
+</div>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const KEY = "open-certify-admin-token";
+let token = sessionStorage.getItem(KEY) || "";
+let programs = [];
+
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: Object.assign(
+      { "Authorization": "Bearer " + token },
+      body ? { "Content-Type": "application/json" } : {}
+    ),
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) {
+    const err = new Error((data && data.error) || ("HTTP " + res.status));
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function show(signedIn) {
+  $("login").hidden = signedIn;
+  $("app").hidden = !signedIn;
+  $("signout").hidden = !signedIn;
+}
+
+async function signIn() {
+  await api("GET", "/api/certificates?limit=1");
+  sessionStorage.setItem(KEY, token);
+  show(true);
+  programs = await (await fetch("/api/programs")).json();
+  const sel = $("program");
+  sel.replaceChildren(...programs.map((p) => {
+    const o = document.createElement("option");
+    o.value = p.slug;
+    o.textContent = p.title + (p.validity_months ? "  (valid " + p.validity_months + " months)" : "");
+    return o;
+  }));
+  await loadList();
+}
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  token = $("token").value.trim();
+  $("loginError").textContent = "";
+  try { await signIn(); }
+  catch (err) {
+    $("loginError").textContent = err.status === 401 ? "That token is not right." : err.message;
+  }
+});
+
+$("signout").addEventListener("click", () => {
+  sessionStorage.removeItem(KEY);
+  token = "";
+  $("token").value = "";
+  show(false);
+});
+
+$("issueForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("issueBtn");
+  btn.disabled = true;
+  $("issueError").textContent = "";
+  const body = { program: $("program").value, recipient_name: $("name").value.trim() };
+  if ($("email").value.trim()) body.recipient_email = $("email").value.trim();
+  if ($("evidence").value.trim()) body.evidence_url = $("evidence").value.trim();
+  if ($("issued").value) body.issued_at = $("issued").value + "T12:00:00Z";
+  try {
+    const c = await api("POST", "/api/certificates", body);
+    showResult(c);
+    $("issueForm").reset();
+    await loadList();
+  } catch (err) {
+    $("issueError").textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function showResult(c) {
+  $("rName").textContent = c.recipient_name;
+  $("rTitle").textContent = c.title;
+  $("rId").textContent = c.id;
+  $("rUrl").value = c.url;
+  $("rLi").value = c.linkedin_add_url || "";
+  $("rMsg").value = "Congratulations on earning " + c.title + "! Your certificate: " + c.url +
+    " · Add it to your LinkedIn profile: " + (c.linkedin_add_url || "");
+  $("rOpen").href = c.url;
+  $("rLiOpen").href = c.linkedin_add_url || c.url;
+  $("result").hidden = false;
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.addEventListener("click", async (e) => {
+  const id = e.target.getAttribute && e.target.getAttribute("data-copy");
+  if (!id) return;
+  await navigator.clipboard.writeText($(id).value);
+  const old = e.target.textContent;
+  e.target.textContent = "Copied";
+  setTimeout(() => { e.target.textContent = old; }, 1200);
+});
+
+function td(text) { const t = document.createElement("td"); t.textContent = text; return t; }
+
+async function loadList() {
+  const items = await api("GET", "/api/certificates?limit=200");
+  $("empty").hidden = items.length > 0;
+  $("list").replaceChildren(...items.map((c) => {
+    const tr = document.createElement("tr");
+    const who = td("");
+    const a = document.createElement("a");
+    a.href = c.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = c.recipient_name;
+    who.append(a);
+    if (c.recipient_email) { const s = document.createElement("div"); s.className = "hint"; s.textContent = c.recipient_email; who.append(s); }
+    const st = td("");
+    const pill = document.createElement("span");
+    pill.className = "pill " + c.status; pill.textContent = c.status.replace("_", " ");
+    st.append(pill);
+    const act = td("");
+    if (c.linkedin_add_url) {
+      const b = document.createElement("button");
+      b.className = "small"; b.textContent = "Show links";
+      b.addEventListener("click", () => showResult(c));
+      act.append(b, " ");
+    }
+    if (c.status !== "revoked") {
+      const r = document.createElement("button");
+      r.className = "small"; r.textContent = "Revoke";
+      r.addEventListener("click", async () => {
+        const reason = prompt("Revoke " + c.id + " for " + c.recipient_name + "? This cannot be undone.\n\nReason (shown publicly on the certificate page):");
+        if (reason === null) return;
+        try { await api("POST", "/api/certificates/" + encodeURIComponent(c.id) + "/revoke", { reason: reason || null }); await loadList(); }
+        catch (err) { alert(err.message); }
+      });
+      act.append(r);
+    }
+    tr.append(who, td(c.title), td(c.issued_at.slice(0, 10)), st, act);
+    return tr;
+  }));
+}
+
+if (token) { signIn().catch(() => { sessionStorage.removeItem(KEY); token = ""; show(false); }); }
+</script>
+</body>
+</html>

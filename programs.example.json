@@ -1,17 +1,18 @@
 [
   {
-    "slug": "obop-developer",
-    "title": "SpaceCorps Certified OBOP Developer",
-    "description": "Builds, ships and maintains production features on OBOP.\n\nHolders have shown they can take a feature from spec to deployed, tested code on the OBOP stack without hand-holding.",
+    "slug": "obop-package-developer",
+    "title": "obop Certified Package Developer",
+    "description": "Extends obop, the open-source business platform, with installable packages that work the same for people and for AI agents.\n\nHolders have shipped a real obop package: a business model whose commands work identically through the obop CLI, the REST API and MCP, with a rehearsed migration, tests, and the approval rules that keep agents drafting while humans decide.",
     "skills": [
-      "OBOP platform",
+      "obop packages",
       "Rust",
-      "API design",
-      "Testing and CI",
-      "Production debugging"
+      "CLI, REST and MCP command design",
+      "Database migrations",
+      "Agent approvals and data masking",
+      "Testing and CI"
     ],
-    "criteria": "Complete the OBOP developer track:\n\n1. Ship a reviewed feature to an OBOP codebase (merged pull request).\n2. Pass the practical assessment: fix a seeded production bug and add a regression test within the time limit.\n3. Walk a SpaceCorps reviewer through your design decisions in a 30-minute session.",
-    "validity_months": 24
+    "criteria": "Build and publish one obop package that meets all of the following, then submit its link as evidence:\n\n1. Installable with the obop package system and adds at least one model with its own commands, callable the same way from `obop call`, REST (`/api/<model>/<command>`) and MCP.\n2. Ships a schema migration that passes `obop migrate plan` and `obop migrate rehearse`.\n3. Marks at least one consequential action as approval-required, and shows an agent drafting it over MCP with a scoped agent token while a person approves it in the back office.\n4. Has tests that pass in CI with the obop test kit.\n5. Is published under an OSI-approved licence, either in the obop plugin registry or merged into SpaceCorps/obop.\n\nA SpaceCorps reviewer checks the package and runs it before the certificate is issued.",
+    "validity_months": 12
   },
   {
     "slug": "forward-deployed-ai-engineer",

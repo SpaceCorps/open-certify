@@ -79,6 +79,12 @@ pub struct Certificate {
     pub jws: String,
 }
 
+pub enum DeleteProgram {
+    Deleted,
+    NotFound,
+    InUse(u32),
+}
+
 pub struct Db {
     conn: Mutex<Connection>,
 }
@@ -174,6 +180,26 @@ impl Db {
         let mut stmt = conn.prepare("SELECT * FROM programs ORDER BY title")?;
         let rows = stmt.query_map([], program_from_row)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Deletes a program that has never been used. Programs with certificates
+    /// are kept, because their pages are linked from people's profiles.
+    pub fn delete_program(&self, slug: &str) -> Result<DeleteProgram> {
+        let conn = self.conn();
+        let used: u32 = conn.query_row(
+            "SELECT COUNT(*) FROM certificates WHERE program_slug = ?1",
+            [slug],
+            |r| r.get(0),
+        )?;
+        if used > 0 {
+            return Ok(DeleteProgram::InUse(used));
+        }
+        let n = conn.execute("DELETE FROM programs WHERE slug = ?1", [slug])?;
+        Ok(if n == 1 {
+            DeleteProgram::Deleted
+        } else {
+            DeleteProgram::NotFound
+        })
     }
 
     pub fn insert_certificate(&self, c: &Certificate) -> Result<()> {

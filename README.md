@@ -32,7 +32,8 @@ export PROGRAMS_FILE=programs.example.json
 cargo run
 ```
 
-Then issue a certificate:
+The easiest way to issue certificates is the admin page at `/admin`: paste the admin token, pick the certification, type the recipient's name, and it gives you the certificate link, the LinkedIn link and a message to send. Or use the API:
+
 
 ```sh
 curl -X POST http://localhost:8080/api/certificates \
@@ -81,12 +82,14 @@ Public:
 | POST | `/api/verify` | `{"jws": "..."}`: checks the signature, plus revocation and expiry if issued here |
 | GET | `/issuer`, `/.well-known/jwks.json` | Issuer profile and public key |
 | GET | `/healthz` | Health check |
+| GET | `/admin` | Admin page for issuing and revoking (asks for the token) |
 
 Admin (`Authorization: Bearer $ADMIN_TOKEN`):
 
 | Method | Path | Body |
 |---|---|---|
 | PUT | `/api/programs/{slug}` | `{"title", "description", "skills": [], "criteria", "validity_months", "image_url"}` |
+| DELETE | `/api/programs/{slug}` | Only for programs with no certificates |
 | POST | `/api/certificates` | `{"program", "recipient_name", "recipient_email"?, "evidence_url"?, "issued_at"?, "expires_at"?}` |
 | GET | `/api/certificates?program=&limit=` | Lists issued certificates, including emails |
 | POST | `/api/certificates/{id}/revoke` | `{"reason"?}` |
