@@ -1,4 +1,5 @@
-//! Server-rendered public pages. No JavaScript, no external assets.
+//! Server-rendered .map(|p| format!("<p>{}</p>", inline_code(&esc(p.trim())).replace('
+', "<br>")))ublic pages. No JavaScript, no external assets.
 
 use crate::{
     config::Config,
@@ -248,4 +249,23 @@ pub fn not_found(cfg: &Config, what: &str) -> String {
             esc(what)
         ),
     )
+}
+
+/// Turns `text` spans (already HTML-escaped) into <code> elements.
+fn inline_code(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for (i, part) in s.split('`').enumerate() {
+        if i % 2 == 1 {
+            out.push_str("<code>");
+            out.push_str(part);
+            out.push_str("</code>");
+        } else {
+            out.push_str(part);
+        }
+    }
+    // An unmatched backtick leaves an unclosed <code>; fall back to plain text.
+    if s.matches('`').count() % 2 == 1 {
+        return s.to_string();
+    }
+    out
 }
