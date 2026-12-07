@@ -164,7 +164,10 @@ mod tests {
         let parts: Vec<&str> = jws.split('.').collect();
         let forged = URL_SAFE_NO_PAD.encode(br#"{"name":"Principal"}"#);
         let tampered = format!("{}.{}.{}", parts[0], forged, parts[2]);
-        assert!(matches!(keys.verify(&tampered), Err(VerifyError::BadSignature)));
+        assert!(matches!(
+            keys.verify(&tampered),
+            Err(VerifyError::BadSignature)
+        ));
     }
 
     #[test]

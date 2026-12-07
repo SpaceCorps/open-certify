@@ -53,7 +53,9 @@ impl Config {
             bail!("ADMIN_TOKEN must be at least 24 characters");
         }
 
-        let id_prefix = var("ID_PREFIX").unwrap_or_else(|| "SC".into()).to_uppercase();
+        let id_prefix = var("ID_PREFIX")
+            .unwrap_or_else(|| "SC".into())
+            .to_uppercase();
         if id_prefix.is_empty()
             || id_prefix.len() > 8
             || !id_prefix.chars().all(|c| c.is_ascii_alphanumeric())

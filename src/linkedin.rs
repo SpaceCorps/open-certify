@@ -55,7 +55,9 @@ mod tests {
                 expires_at: None,
             },
         );
-        assert!(url.starts_with("https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME"));
+        assert!(
+            url.starts_with("https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME")
+        );
         assert!(url.contains("name=OBOP+Developer"));
         assert!(url.contains("organizationId=12345"));
         assert!(url.contains("issueYear=2026&issueMonth=12"));

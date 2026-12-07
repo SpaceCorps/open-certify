@@ -44,7 +44,12 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/issuer", get(issuer))
         .route("/.well-known/jwks.json", get(jwks))
         .route("/api/programs", get(api_programs))
-        .route("/api/programs/{slug}", get(api_program).put(api_put_program).delete(api_delete_program))
+        .route(
+            "/api/programs/{slug}",
+            get(api_program)
+                .put(api_put_program)
+                .delete(api_delete_program),
+        )
         .route("/api/certificates", get(api_certificates).post(api_issue))
         .route("/api/certificates/{id}", get(api_certificate))
         .route("/api/certificates/{id}/revoke", post(api_revoke))
@@ -76,7 +81,10 @@ impl IntoResponse for AppError {
             AppError::NotFound(what) => (StatusCode::NOT_FOUND, format!("{what} not found")),
             AppError::BadRequest(m) => (StatusCode::BAD_REQUEST, m),
             AppError::Conflict(m) => (StatusCode::CONFLICT, m),
-            AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "missing or wrong bearer token".into()),
+            AppError::Unauthorized => (
+                StatusCode::UNAUTHORIZED,
+                "missing or wrong bearer token".into(),
+            ),
             AppError::AdminDisabled => (
                 StatusCode::SERVICE_UNAVAILABLE,
                 "admin API is disabled: set ADMIN_TOKEN".into(),
@@ -120,14 +128,14 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 
 pub fn valid_slug(s: &str) -> bool {
     (1..=64).contains(&s.len())
-        && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && s.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
         && !s.starts_with('-')
         && !s.ends_with('-')
 }
 
 fn valid_http_url(s: &str) -> bool {
-    s.len() <= 2048
-        && url::Url::parse(s).is_ok_and(|u| matches!(u.scheme(), "https" | "http"))
+    s.len() <= 2048 && url::Url::parse(s).is_ok_and(|u| matches!(u.scheme(), "https" | "http"))
 }
 
 /// Crockford base32, no I/L/O/U, so ids survive being read aloud or retyped.
@@ -239,13 +247,21 @@ async fn home(State(s): St) -> ApiResult<Html<String>> {
 async fn program_page(State(s): St, UrlPath(slug): UrlPath<String>) -> ApiResult<Response> {
     Ok(match s.db.program(&slug)? {
         Some(p) => Html(html::program(&s.cfg, &p)).into_response(),
-        None => (StatusCode::NOT_FOUND, Html(html::not_found(&s.cfg, "certification"))).into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            Html(html::not_found(&s.cfg, "certification")),
+        )
+            .into_response(),
     })
 }
 
 async fn certificate_page(State(s): St, UrlPath(id): UrlPath<String>) -> ApiResult<Response> {
     let Some((c, p)) = load_cert(&s, &id)? else {
-        return Ok((StatusCode::NOT_FOUND, Html(html::not_found(&s.cfg, "certificate"))).into_response());
+        return Ok((
+            StatusCode::NOT_FOUND,
+            Html(html::not_found(&s.cfg, "certificate")),
+        )
+            .into_response());
     };
     let status = status_of(&s, &c);
     let li = (status == Status::Valid).then(|| linkedin_url(&s, &p, &c));
@@ -254,9 +270,15 @@ async fn certificate_page(State(s): St, UrlPath(id): UrlPath<String>) -> ApiResu
 
 async fn credential_json(State(s): St, UrlPath(id): UrlPath<String>) -> ApiResult<Response> {
     let (c, _) = load_cert(&s, &id)?.ok_or(AppError::NotFound("certificate"))?;
-    let payload = s.keys.verify(&c.jws).map_err(|e| anyhow::anyhow!("stored credential: {e}"))?;
+    let payload = s
+        .keys
+        .verify(&c.jws)
+        .map_err(|e| anyhow::anyhow!("stored credential: {e}"))?;
     Ok((
-        [(header::CONTENT_DISPOSITION, format!("attachment; filename=\"{}.json\"", c.id))],
+        [(
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"{}.json\"", c.id),
+        )],
         Json(payload),
     )
         .into_response())
@@ -370,7 +392,9 @@ fn validate_program(slug: &str, p: &ProgramInput) -> Result<(), AppError> {
         return Err(bad("slug must be 1-64 chars of a-z, 0-9 and '-'"));
     }
     if p.title.trim().is_empty() || p.title.len() > 120 {
-        return Err(bad("title must be 1-120 characters (LinkedIn shows it as the certification name)"));
+        return Err(bad(
+            "title must be 1-120 characters (LinkedIn shows it as the certification name)",
+        ));
     }
     if p.description.len() > 4000 || p.criteria.len() > 8000 {
         return Err(bad("description or criteria too long"));
@@ -379,7 +403,9 @@ fn validate_program(slug: &str, p: &ProgramInput) -> Result<(), AppError> {
         return Err(bad("skills: at most 50, each 1-80 characters"));
     }
     if p.validity_months == Some(0) || p.validity_months.is_some_and(|m| m > 120) {
-        return Err(bad("validity_months must be 1-120, or omitted for no expiry"));
+        return Err(bad(
+            "validity_months must be 1-120, or omitted for no expiry",
+        ));
     }
     if p.image_url.as_deref().is_some_and(|u| !valid_http_url(u)) {
         return Err(bad("image_url must be an http(s) URL"));
@@ -406,20 +432,27 @@ async fn api_issue(
 ) -> ApiResult<Response> {
     require_admin(&s, &headers)?;
     let Json(req) = body.map_err(|e| bad(e.body_text()))?;
-    let program = s
-        .db
-        .program(&req.program)?
-        .ok_or_else(|| bad(format!("unknown program '{}'", req.program)))?;
+    let program =
+        s.db.program(&req.program)?
+            .ok_or_else(|| bad(format!("unknown program '{}'", req.program)))?;
 
     let name = req.recipient_name.trim();
     if name.is_empty() || name.chars().count() > 200 {
         return Err(bad("recipient_name must be 1-200 characters"));
     }
-    let email = req.recipient_email.as_deref().map(str::trim).filter(|e| !e.is_empty());
+    let email = req
+        .recipient_email
+        .as_deref()
+        .map(str::trim)
+        .filter(|e| !e.is_empty());
     if email.is_some_and(|e| e.len() > 254 || !e.contains('@')) {
         return Err(bad("recipient_email is not an email address"));
     }
-    let evidence = req.evidence_url.as_deref().map(str::trim).filter(|e| !e.is_empty());
+    let evidence = req
+        .evidence_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|e| !e.is_empty());
     if evidence.is_some_and(|u| !valid_http_url(u)) {
         return Err(bad("evidence_url must be an http(s) URL"));
     }
@@ -472,7 +505,11 @@ async fn api_issue(
     };
     s.db.insert_certificate(&cert)?;
     tracing::info!(id = %cert.id, program = %program.slug, "certificate issued");
-    Ok((StatusCode::CREATED, Json(certificate_json(&s, &program, &cert, true))).into_response())
+    Ok((
+        StatusCode::CREATED,
+        Json(certificate_json(&s, &program, &cert, true)),
+    )
+        .into_response())
 }
 
 #[derive(Deserialize)]
@@ -481,22 +518,26 @@ struct ListQuery {
     limit: Option<u32>,
 }
 
-async fn api_certificates(State(s): St, headers: HeaderMap, Query(q): Query<ListQuery>) -> ApiResult {
+async fn api_certificates(
+    State(s): St,
+    headers: HeaderMap,
+    Query(q): Query<ListQuery>,
+) -> ApiResult {
     require_admin(&s, &headers)?;
     let limit = q.limit.unwrap_or(100).clamp(1, 1000);
     let programs = s.db.programs()?;
-    let out: Vec<Value> = s
-        .db
-        .certificates(q.program.as_deref(), limit)?
-        .iter()
-        .filter_map(|c| {
-            let p = programs.iter().find(|p| p.slug == c.program_slug)?;
-            let mut v = certificate_json(&s, p, c, true);
-            // Keep list responses small.
-            v.as_object_mut()?.retain(|k, _| k != "credential" && k != "jws");
-            Some(v)
-        })
-        .collect();
+    let out: Vec<Value> =
+        s.db.certificates(q.program.as_deref(), limit)?
+            .iter()
+            .filter_map(|c| {
+                let p = programs.iter().find(|p| p.slug == c.program_slug)?;
+                let mut v = certificate_json(&s, p, c, true);
+                // Keep list responses small.
+                v.as_object_mut()?
+                    .retain(|k, _| k != "credential" && k != "jws");
+                Some(v)
+            })
+            .collect();
     Ok(Json(json!(out)))
 }
 
@@ -537,7 +578,8 @@ struct SeedProgram {
 /// Loads programs from a JSON file (array of programs) and upserts them, so
 /// program definitions can live in git next to the deployment.
 pub fn seed_programs(db: &Db, path: &Path) -> anyhow::Result<usize> {
-    let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    let text =
+        std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     let items: Vec<SeedProgram> =
         serde_json::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
     for item in &items {

@@ -89,7 +89,12 @@ fn tags(skills: &[String]) -> String {
 fn paragraphs(text: &str) -> String {
     text.split("\n\n")
         .filter(|p| !p.trim().is_empty())
-        .map(|p| format!("<p>{}</p>", inline_code(&esc(p.trim())).replace('\n', "<br>")))
+        .map(|p| {
+            format!(
+                "<p>{}</p>",
+                inline_code(&esc(p.trim())).replace('\n', "<br>")
+            )
+        })
         .collect()
 }
 
@@ -163,7 +168,10 @@ pub fn certificate(
 ) -> String {
     let (label, note) = match status {
         Status::Valid => ("Valid", String::new()),
-        Status::Expired => ("Expired", "This certificate has passed its expiry date.".into()),
+        Status::Expired => (
+            "Expired",
+            "This certificate has passed its expiry date.".into(),
+        ),
         Status::Revoked => (
             "Revoked",
             format!(
@@ -190,10 +198,20 @@ pub fn certificate(
     let evidence = c
         .evidence_url
         .as_deref()
-        .map(|u| format!(r#"<dt>Evidence</dt><dd><a href="{0}" rel="nofollow noopener">{0}</a></dd>"#, esc(u)))
+        .map(|u| {
+            format!(
+                r#"<dt>Evidence</dt><dd><a href="{0}" rel="nofollow noopener">{0}</a></dd>"#,
+                esc(u)
+            )
+        })
         .unwrap_or_default();
     let linkedin = linkedin_url
-        .map(|u| format!(r#"<a class="btn primary" href="{}" rel="noopener">Add to LinkedIn profile</a>"#, esc(u)))
+        .map(|u| {
+            format!(
+                r#"<a class="btn primary" href="{}" rel="noopener">Add to LinkedIn profile</a>"#,
+                esc(u)
+            )
+        })
         .unwrap_or_default();
     let id = esc(&c.id);
     let body = format!(
@@ -219,7 +237,11 @@ pub fn certificate(
         issuer = esc(&cfg.issuer_name),
         name = esc(&c.recipient_name),
         title = esc(&p.title),
-        note = if note.is_empty() { note } else { format!("<p>{note}</p>") },
+        note = if note.is_empty() {
+            note
+        } else {
+            format!("<p>{note}</p>")
+        },
         issued = date(c.issued_at),
         slug = esc(&p.slug),
         tags = tags(&p.skills),

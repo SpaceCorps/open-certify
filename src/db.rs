@@ -171,7 +171,11 @@ impl Db {
     pub fn program(&self, slug: &str) -> Result<Option<Program>> {
         Ok(self
             .conn()
-            .query_row("SELECT * FROM programs WHERE slug = ?1", [slug], program_from_row)
+            .query_row(
+                "SELECT * FROM programs WHERE slug = ?1",
+                [slug],
+                program_from_row,
+            )
             .optional()?)
     }
 
@@ -226,7 +230,11 @@ impl Db {
     pub fn certificate(&self, id: &str) -> Result<Option<Certificate>> {
         Ok(self
             .conn()
-            .query_row("SELECT * FROM certificates WHERE id = ?1", [id], cert_from_row)
+            .query_row(
+                "SELECT * FROM certificates WHERE id = ?1",
+                [id],
+                cert_from_row,
+            )
             .optional()?)
     }
 
