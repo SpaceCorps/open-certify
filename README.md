@@ -38,7 +38,7 @@ The easiest way to issue certificates is the admin page at `/admin`: paste the a
 ```sh
 curl -X POST http://localhost:8080/api/certificates \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d '{"program":"obop-developer","recipient_name":"Ada Lovelace","recipient_email":"ada@example.com"}'
+  -d '{"program":"obop-package-developer","recipient_name":"Ada Lovelace","recipient_email":"ada@example.com"}'
 ```
 
 The response contains `url` (the verification page) and `linkedin_add_url`. Send both to the recipient.
