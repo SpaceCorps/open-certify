@@ -1,6 +1,17 @@
-# open-certify
+# open-certify: self-hosted digital certificates with Open Badges 3.0
 
-A small, self-hostable certificate issuer written in Rust.
+[![CI](https://github.com/SpaceCorps/open-certify/actions/workflows/ci.yml/badge.svg)](https://github.com/SpaceCorps/open-certify/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/SpaceCorps/open-certify?label=version)](https://github.com/SpaceCorps/open-certify/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**open-certify is a small, self-hosted certificate issuer written in Rust.** Issue certificates for your
+courses, trainings and partner programs, let anyone verify them online, and let people add them to
+their LinkedIn profile with one click.
+
+[Quick start](#quick-start) · [Configuration](#configuration) · [API](#api) · [Deploy](#deploy-on-sliplane) · [Releases](https://github.com/SpaceCorps/open-certify/releases/latest)
+
+## Features
+
 
 - Define **certification programs** (for example *OBOP Developer* or *Forward-Deployed AI Engineer*).
 - **Issue** certificates to people through an admin API.
@@ -33,7 +44,6 @@ cargo run
 ```
 
 The easiest way to issue certificates is the admin page at `/admin`: paste the admin token, pick the certification, type the recipient's name, and it gives you the certificate link, the LinkedIn link and a message to send. Or use the API:
-
 
 ```sh
 curl -X POST http://localhost:8080/api/certificates \
@@ -70,7 +80,7 @@ openssl rand -base64 32
 
 Public:
 
-| Method | Path | |
+| Method | Path | What it is |
 |---|---|---|
 | GET | `/` | Program list (HTML) |
 | GET | `/programs/{slug}` | Program page (HTML) |
@@ -116,6 +126,14 @@ cargo run
 ```
 
 On Windows, if linking fails with `LNK1104` in a deeply nested folder, set `CARGO_TARGET_DIR` to a short path.
+
+## Related projects
+
+- [obop](https://github.com/SpaceCorps/obop): open-source business platform: accounting, CRM, sales and more
+- [Sliplane CLI](https://github.com/SpaceCorps/Sliplane-Cli): deploy it to Sliplane from your terminal
+- [open-apply](https://github.com/SpaceCorps/open-apply): run a job search with an AI agent
+
+Built by [SpaceCorps](https://spacecorps.tech). More projects: [github.com/SpaceCorps](https://github.com/SpaceCorps).
 
 ## License
 
